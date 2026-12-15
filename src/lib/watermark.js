@@ -5,7 +5,7 @@ import { frameAtTime } from './decode.js';
 export const WM_DEFAULT = {
   kind: 'text', // text | draw
   // 손글씨: 선마다 [x,y,x,y…] (그리기 판 1200×480 기준). src가 image면 불러온 PNG(img = 저장 이름표)
-  draw: { pen: 10, lines: [], src: 'pen', img: '', tint: false, scale: 100 },
+  draw: { pen: 10, lines: [], src: 'pen', img: '', tint: false, scale: 100, rot: 0 }, // scale·rot: 이미지 '변형'
   text: '닉네임',
   font: 'Malgun Gothic', weight: '700', italic: false, spacing: 0,
   mode: 'single',
@@ -101,12 +101,18 @@ export async function loadSignImage(id, src) {
 }
 function imageShape(S, size, img) {
   const s = (size * 1.2 * Math.max(1, +S.draw.scale || 100) / 100) / img.height;
-  const gw = img.width * s, gh = img.height * s;
+  // 변형: 크기를 맞추고 돌린 그림을 한 장 만들어 둔다 (테두리·글자 색도 이 그림 모양을 따른다)
+  const w0 = img.width * s, h0 = img.height * s, a = ((+S.draw.rot || 0) * Math.PI) / 180;
+  const cos = Math.abs(Math.cos(a)), sin = Math.abs(Math.sin(a));
+  const gw = w0 * cos + h0 * sin, gh = w0 * sin + h0 * cos;
+  const base = document.createElement('canvas'); base.width = Math.max(1, Math.ceil(gw)); base.height = Math.max(1, Math.ceil(gh));
+  { const x = base.getContext('2d'); x.imageSmoothingQuality = 'high'; x.translate(base.width / 2, base.height / 2); x.rotate(a); x.drawImage(img, -w0 / 2, -h0 / 2, w0, h0); }
+  img = base;
   const sil = new Map(); // 색 → 그 색으로 칠한 모양
   const silOf = (style) => {
     if (!sil.has(style)) {
       const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(gw)); c.height = Math.max(1, Math.ceil(gh));
-      const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height);
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0);
       x.globalCompositeOperation = 'source-in'; x.fillStyle = style; x.fillRect(0, 0, c.width, c.height);
       sil.set(style, c);
     }

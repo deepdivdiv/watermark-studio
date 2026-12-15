@@ -329,7 +329,14 @@ export default function WatermarkTab({ active }) {
                 {S.draw.src === 'image' ? (
                   <>
                     <button className="primary" onClick={() => signRef.current.click()}>{S.draw.img ? '다른 이미지 불러오기' : 'PNG 불러오기'}</button>
-                    <RangeRow label="이미지 크기" min={10} max={500} unit="%" value={S.draw.scale} onChange={(v) => upd('draw.scale', Math.max(1, v))} />
+                    <div className="subhead"><b>변형</b>
+                      <button className="linkBtn" onClick={() => setS((x) => ({ ...x, draw: { ...x.draw, scale: 100, rot: 0 } }))}>처음대로</button>
+                    </div>
+                    <RangeRow label="크기" min={10} max={500} unit="%" value={S.draw.scale} onChange={(v) => upd('draw.scale', Math.max(1, v))} />
+                    <RangeRow label="회전" min={-180} max={180} unit="°" value={S.draw.rot} onChange={(v) => upd('draw.rot', Math.max(-180, Math.min(180, v)))} />
+                    <div className="quick">
+                      {[-90, -45, 0, 45, 90].map((d) => <button key={d} className="small" onClick={() => upd('draw.rot', d)}>{d > 0 ? '↻ ' : d < 0 ? '↺ ' : ''}{d}°</button>)}
+                    </div>
                     <Check label="글자 색으로 칠하기 (끄면 그림 색 그대로)" checked={S.draw.tint} onChange={(v) => upd('draw.tint', v)} />
                     <Note>배경이 투명한 PNG를 넣어 주세요. 투명한 가장자리는 알아서 잘라 냅니다. 테두리·박스·투명도는 글자와 똑같이 먹어요.</Note>
                   </>
