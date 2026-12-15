@@ -4,11 +4,25 @@ import { drawBounds, paintLines } from '../lib/watermark.js';
 
 const PW = 1200, PH = 480;
 
-export function DrawThumb({ draw, onClick }) {
+export function DrawThumb({ draw, img, onClick }) {
   const ref = useRef(null);
   useEffect(() => {
     const c = ref.current, x = c.getContext('2d');
     x.clearRect(0, 0, c.width, c.height);
+    if (draw.src === 'image') {
+      if (!img) {
+        x.fillStyle = '#9aa0ab'; x.font = '22px "Malgun Gothic", sans-serif'; x.textAlign = 'center';
+        x.fillText('눌러서 배경 투명 PNG 불러오기', c.width / 2, c.height / 2 + 8);
+        return;
+      }
+      // 투명한 곳이 보이게 바둑판 무늬 위에
+      for (let yy = 0; yy < c.height; yy += 12) for (let xx = 0; xx < c.width; xx += 12) {
+        x.fillStyle = ((xx + yy) / 12) % 2 ? '#e4e6ea' : '#ffffff'; x.fillRect(xx, yy, 12, 12);
+      }
+      const s = Math.min((c.width - 40) / img.width, (c.height - 30) / img.height);
+      x.drawImage(img, (c.width - img.width * s) / 2, (c.height - img.height * s) / 2, img.width * s, img.height * s);
+      return;
+    }
     const { lines, pen } = draw;
     if (!lines.length) {
       x.fillStyle = '#9aa0ab'; x.font = '22px "Malgun Gothic", sans-serif'; x.textAlign = 'center';
@@ -19,7 +33,7 @@ export function DrawThumb({ draw, onClick }) {
     const s = Math.min((c.width - 40) / b.w, (c.height - 30) / b.h);
     const mx = b.x0 + b.w / 2, my = b.y0 + b.h / 2;
     paintLines(x, lines, pen * s, (px, py) => [c.width / 2 + (px - mx) * s, c.height / 2 + (py - my) * s], '#1c1d22');
-  }, [draw]);
+  }, [draw, img]);
   return <canvas id="drawThumb" ref={ref} width={616} height={180} title="눌러서 고치기" onClick={onClick} />;
 }
 

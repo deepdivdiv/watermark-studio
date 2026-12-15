@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePersisted, useLatest } from '../lib/usePersisted.js';
 import { canvasBlob, clone, download, readClipboardImage, setIn } from '../lib/util.js';
 import { loadFrames, framesOpaque } from '../lib/decode.js';
-import { WM_DEFAULT, drawScene, getUnit, isAnimated, layoutFor, loopInfo, resetUnitCache } from '../lib/watermark.js';
+import { WM_DEFAULT, drawScene, getUnit, isAnimated, layoutFor, loadSignImage, loopInfo, resetUnitCache, signImage } from '../lib/watermark.js';
 import { encodeGif } from '../lib/gif.js';
 import { encodeApng } from '../lib/apng.js';
 import { useResult, useToast } from '../components/feedback.jsx';
@@ -11,6 +11,8 @@ import { Check, ColorAlphaRow, Note, RangeRow, Section, Seg, SegRow } from '../c
 import FontPicker from './FontPicker.jsx';
 import StrokeList from './StrokeList.jsx';
 import DrawPad, { DrawThumb } from './DrawPad.jsx';
+
+const SIGN_KEY = 'wm.signImg'; // 불러온 손글씨 PNG { id, url } (설정과 따로 둔다)
 
 const migrate = (s) => {
   if (!['0.5', '1', '2'].includes(String(s.anim.speed))) s.anim.speed = '1';
@@ -28,7 +30,33 @@ export default function WatermarkTab({ active }) {
   const [css, setCss] = useState({ w: 0, h: 0 });
   const [padOpen, setPadOpen] = useState(false);
   const [dragOver, setDragOver] = useState(false);
-  const canvasRef = useRef(null), wrapRef = useRef(null), fileRef = useRef(null);
+  const canvasRef = useRef(null), wrapRef = useRef(null), fileRef = useRef(null), signRef = useRef(null);
+  const [signImg, setSignImg] = useState(null); // 불러온 손글씨 PNG (잘라 낸 canvas)
+
+  // 저장해 둔 손글씨 PNG를 다시 읽는다
+  useEffect(() => {
+    if (!S.draw.img) { setSignImg(null); return; }
+    const have = signImage(S.draw.img);
+    if (have) { setSignImg(have); return; }
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(SIGN_KEY) || 'null'); } catch { /* 없음 */ }
+    if (!saved || saved.id !== S.draw.img) return;
+    loadSignImage(saved.id, saved.url).then((c) => { if (c) { setSignImg(c); resetUnitCache(); setS((x) => ({ ...x })); } }).catch(() => {});
+  }, [S.draw.img]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const loadSign = async (file) => {
+    if (!file || !file.type.startsWith('image/')) { toast('이미지 파일을 골라 주세요'); return; }
+    const id = 'sig' + Date.now().toString(36);
+    let c;
+    try { c = await loadSignImage(id, file); } catch { toast('이미지를 읽지 못했어요'); return; }
+    if (!c) { toast('보이는 부분이 없는 투명한 이미지예요'); return; }
+    try { localStorage.setItem(SIGN_KEY, JSON.stringify({ id, url: c.toDataURL('image/png') })); }
+    catch { toast('이미지가 커서 브라우저에 남기지 못했어요. 새로 열면 다시 불러와 주세요'); }
+    setSignImg(c);
+    setS((x) => ({ ...x, kind: 'draw', draw: { ...x.draw, src: 'image', img: id } }));
+    toast(c.opaque ? '바탕이 투명하지 않은 이미지예요. 배경 투명 PNG면 더 깔끔해요' : '손글씨 이미지를 넣었어요');
+  };
+
 
   const lay = useMemo(() => (bg ? layoutFor(S, bg) : null), [bg, S.pad.ratio]); // eslint-disable-line react-hooks/exhaustive-deps
   const animated = isAnimated(S, bg);
@@ -286,14 +314,29 @@ export default function WatermarkTab({ active }) {
 
       <aside className="panel">
         <Section title="닉네임">
-          <Seg value={S.kind} onChange={(v) => { upd('kind', v); if (v === 'draw' && !S.draw.lines.length) setPadOpen(true); }}
+          <Seg value={S.kind} onChange={(v) => upd('kind', v)}
             options={[['text', '글자'], ['draw', '✍ 손글씨']]} />
           {S.kind === 'text'
             ? <input type="text" id="text" placeholder="워터마크로 넣을 글자" autoComplete="off" value={S.text} onChange={(e) => upd('text', e.target.value)} />
             : (
               <div id="drawBox">
-                <DrawThumb draw={S.draw} onClick={() => setPadOpen(true)} />
-                <button className="primary" onClick={() => setPadOpen(true)}>{S.draw.lines.length ? '손글씨 고치기' : '손글씨 그리기'}</button>
+                <Seg small value={S.draw.src} onChange={(v) => {
+                  if (v === 'image' && !S.draw.img) { signRef.current.click(); return; }
+                  upd('draw.src', v);
+                }} options={[['pen', '✍ 직접 그리기'], ['image', '🖼 이미지(PNG)']]} />
+                <DrawThumb draw={S.draw} img={S.draw.src === 'image' ? signImg : null}
+                  onClick={() => (S.draw.src === 'image' ? signRef.current.click() : setPadOpen(true))} />
+                {S.draw.src === 'image' ? (
+                  <>
+                    <button className="primary" onClick={() => signRef.current.click()}>{S.draw.img ? '다른 이미지 불러오기' : 'PNG 불러오기'}</button>
+                    <Check label="글자 색으로 칠하기 (끄면 그림 색 그대로)" checked={S.draw.tint} onChange={(v) => upd('draw.tint', v)} />
+                    <Note>배경이 투명한 PNG를 넣어 주세요. 투명한 가장자리는 알아서 잘라 냅니다. 테두리·박스·투명도는 글자와 똑같이 먹어요.</Note>
+                  </>
+                ) : (
+                  <button className="primary" onClick={() => setPadOpen(true)}>{S.draw.lines.length ? '손글씨 고치기' : '손글씨 그리기'}</button>
+                )}
+                <input type="file" ref={signRef} accept="image/png,image/webp,image/gif,image/*" hidden
+                  onChange={(e) => { const f = e.target.files[0]; if (f) loadSign(f); e.target.value = ''; }} />
               </div>
             )}
         </Section>
@@ -409,8 +452,8 @@ export default function WatermarkTab({ active }) {
 
       {padOpen && (
         <DrawPad initial={S.draw}
-          onCancel={() => { setPadOpen(false); if (!S.draw.lines.length) upd('kind', 'text'); }}
-          onDone={(d) => { setPadOpen(false); setS((s) => ({ ...s, draw: d, kind: d.lines.length ? 'draw' : s.kind })); }} />
+          onCancel={() => setPadOpen(false)}
+          onDone={(d) => { setPadOpen(false); setS((s) => ({ ...s, draw: { ...s.draw, ...d, src: d.lines.length ? 'pen' : s.draw.src }, kind: d.lines.length ? 'draw' : s.kind })); }} />
       )}
     </div>
   );
