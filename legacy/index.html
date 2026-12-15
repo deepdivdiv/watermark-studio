@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>워터마크 찍기</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="tabs" id="tabs">
+  <button data-tab="wm">워터마크</button>
+  <button data-tab="ex">발췌 꾸미기</button>
+</nav>
+<div class="app" id="appWM">
+  <main class="work">
+    <header class="topbar">
+      <strong class="logo">워터마크 찍기</strong>
+      <button id="btnOpen">이미지 열기</button>
+      <button id="btnPaste">클립보드에서 불러오기</button>
+      <span class="hint">Ctrl+V 붙여넣기 · 파일 끌어다 놓기</span>
+      <span class="hint">· GIF 움짤도 넣을 수 있어요</span>
+      <input type="file" id="fileInput" accept="image/*" hidden>
+      <div class="viewBar">
+        <div class="seg small" id="viewMode">
+          <button data-v="fit" title="화면 안에 다 보이게">전체 보기</button>
+          <button data-v="height" title="높이를 꽉 채우기">높이 맞춤</button>
+          <button data-v="width" title="좌우를 꽉 채우기 (넘치면 스크롤)">너비 맞춤</button>
+          <button data-v="100" title="원본 크기">100%</button>
+        </div>
+        <span id="zoomPct" class="hint"></span>
+      </div>
+    </header>
+
+    <div class="stageWrap" id="stageWrap">
+      <div class="drop" id="drop">
+        <div class="dropIcon">＋</div>
+        <p><b>캡처 이미지를 붙여넣거나(Ctrl+V)</b><br>파일을 여기로 끌어다 놓으세요</p>
+        <div class="dropBtns">
+          <button id="btnOpen2">이미지 열기</button>
+          <button id="btnPaste2">클립보드에서 불러오기</button>
+        </div>
+      </div>
+      <div class="stage" id="stage" hidden>
+        <canvas id="canvas"></canvas>
+        <div class="hbox" id="hbox">
+          <i class="h" data-h="nw"></i><i class="h" data-h="ne"></i>
+          <i class="h" data-h="sw"></i><i class="h" data-h="se"></i>
+          <i class="rotLine"></i><i class="h rot" data-h="rot"></i>
+        </div>
+      </div>
+    </div>
+
+    <footer class="bottombar">
+      <span id="info" class="info"></span>
+      <span class="hint" id="saveHint">결과 이미지에서 우클릭해도 저장·복사할 수 있어요</span>
+      <label class="check xfit" title="X에서 좌우 검은 띠가 안 생기게 정사각형으로 여백을 넣습니다"><input type="checkbox" id="xFit"> X용 1:1 여백</label>
+      <button id="btnCopy">클립보드 복사</button>
+      <button id="btnSave" class="primary">이미지 저장</button>
+    </footer>
+  </main>
+
+  <aside class="panel">
+    <section>
+      <h3>닉네임</h3>
+      <div class="seg" id="kind"><button data-v="text">글자</button><button data-v="draw">✍ 손글씨</button></div>
+      <input type="text" id="text" placeholder="워터마크로 넣을 글자" autocomplete="off">
+      <div id="drawBox">
+        <canvas id="drawThumb" width="616" height="180" title="눌러서 고치기"></canvas>
+        <button id="btnDraw" class="primary">손글씨 그리기</button>
+      </div>
+    </section>
+
+    <section>
+      <h3>표기 방식</h3>
+      <div class="seg" id="mode">
+        <button data-v="single">한 개만</button>
+        <button data-v="tile">화면 가득 채우기</button>
+      </div>
+      <div id="singleOpts">
+        <p class="note">이미지 위 박스를 끌어 옮기고, 모서리로 크기, 위 동그라미로 회전합니다. Shift를 누르면 15°씩.</p>
+        <label class="row"><span>글자 크기</span><input type="range" id="sSize" min="6" max="600"><input type="number" class="num" id="sSizeN"></label>
+        <label class="row"><span>회전</span><input type="range" id="sRot" min="-180" max="180"><input type="number" class="num" id="sRotN"></label>
+        <div class="row"><span>위치</span>
+          <div class="pos9" id="pos9">
+            <button data-p="0,0"></button><button data-p=".5,0"></button><button data-p="1,0"></button>
+            <button data-p="0,.5"></button><button data-p=".5,.5"></button><button data-p="1,.5"></button>
+            <button data-p="0,1"></button><button data-p=".5,1"></button><button data-p="1,1"></button>
+          </div>
+        </div>
+      </div>
+      <div id="tileOpts">
+        <label class="row"><span>글자 크기</span><input type="range" id="tSize" min="6" max="300"><input type="number" class="num" id="tSizeN"></label>
+        <label class="row"><span>회전 방향</span><input type="range" id="tRot" min="-90" max="90"><input type="number" class="num" id="tRotN"></label>
+        <div class="quick" id="tRotQuick">
+          <button data-v="-45">↗ -45°</button><button data-v="-30">-30°</button><button data-v="0">→ 0°</button><button data-v="30">30°</button><button data-v="45">↘ 45°</button>
+        </div>
+        <label class="row"><span>가로 간격</span><input type="range" id="tGapX" min="0" max="400"><input type="number" class="num" id="tGapXN"></label>
+        <label class="row"><span>세로 간격</span><input type="range" id="tGapY" min="0" max="400"><input type="number" class="num" id="tGapYN"></label>
+        <label class="check"><input type="checkbox" id="tStagger"> 줄마다 반 칸씩 엇갈리기</label>
+      </div>
+    </section>
+
+    <section id="fontSection">
+      <h3>폰트 <small id="fontCur"></small></h3>
+      <div class="fontTools">
+        <input type="search" id="fontSearch" placeholder="폰트 이름 찾기">
+        <button id="btnLocalFonts" title="이 PC에 설치된 폰트 전체를 불러옵니다 (Chrome·Edge)">내 PC 폰트 전체</button>
+      </div>
+      <div class="fontList" id="fontList"></div>
+      <div class="fontMeta">
+        <span id="fontCount"></span>
+        <label class="linkBtn">폰트 파일 추가<input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2" multiple hidden></label>
+      </div>
+      <label class="row"><span>굵기</span>
+        <select id="weight">
+          <option value="100">100 아주 가늘게</option><option value="300">300 가늘게</option>
+          <option value="400">400 보통</option><option value="500">500</option>
+          <option value="700">700 굵게</option><option value="900">900 아주 굵게</option>
+        </select>
+      </label>
+      <label class="row"><span>자간</span><input type="range" id="spacing" min="-20" max="60"><input type="number" class="num" id="spacingN"></label>
+      <label class="check"><input type="checkbox" id="italic"> 기울임</label>
+    </section>
+
+    <section>
+      <h3>글자 효과</h3>
+      <label class="row"><span>전체 투명도</span><input type="range" id="opacity" min="0" max="100"><input type="number" class="num" id="opacityN"></label>
+      <div class="row"><span>글자 색</span><input type="color" id="fill"><input type="range" id="fillA" min="0" max="100" title="글자 색 투명도"><input type="number" class="num" id="fillAN"></div>
+      <div class="subhead">
+        <span>테두리 <small>(안쪽부터 1겹, 2겹…)</small></span>
+        <button id="btnAddStroke" class="small">＋ 테두리 추가</button>
+      </div>
+      <div id="strokes"></div>
+      <label class="row"><span>테두리 모서리</span>
+        <div class="seg small" id="join"><button data-v="round">둥글게</button><button data-v="miter">각지게</button></div>
+      </label>
+    </section>
+
+    <section>
+      <h3>박스</h3>
+      <div class="seg" id="boxType">
+        <button data-v="none">없음</button>
+        <button data-v="rect">일반</button>
+        <button data-v="round">둥글게</button>
+      </div>
+      <div id="boxOpts">
+        <label class="row" id="radiusRow"><span>모서리 둥글기</span><input type="range" id="bRadius" min="0" max="200"><input type="number" class="num" id="bRadiusN"></label>
+        <label class="row"><span>안쪽 여백</span><input type="range" id="bPad" min="0" max="120"><input type="number" class="num" id="bPadN"></label>
+        <div class="row"><span>배경</span><input type="color" id="bBg"><input type="range" id="bBgA" min="0" max="100" title="배경 투명도"><input type="number" class="num" id="bBgAN"></div>
+        <label class="row"><span>테두리 두께</span><input type="number" class="num wide" id="bBw" min="0" max="100" step="0.5"><span class="unit">px</span></label>
+        <div class="row"><span>테두리 색</span><input type="color" id="bBc"><input type="range" id="bBa" min="0" max="100" title="테두리 투명도"><input type="number" class="num" id="bBaN"></div>
+      </div>
+    </section>
+
+    <section>
+      <h3>여백 <small>X 검은 띠 없애기</small></h3>
+      <div class="row"><span>비율</span>
+        <div class="seg small" id="padRatio"><button data-v="none">원본</button><button data-v="1:1">1:1</button><button data-v="4:5">4:5</button><button data-v="16:9">16:9</button></div>
+      </div>
+      <div id="padOpts">
+        <div class="row"><span>여백 채우기</span>
+          <div class="seg small" id="padFill"><button data-v="white">흰색</button><button data-v="black">검정</button><button data-v="blur" title="이미지를 흐리게 깔기">흐리게</button><button data-v="color">색</button></div>
+        </div>
+        <div class="row" id="padColorRow"><span>여백 색</span><input type="color" id="padColor"></div>
+      </div>
+      <p class="note">X는 비율이 안 맞는 GIF의 남는 곳을 검게 채웁니다. 비율을 맞춰 여백을 넣으면 검은 띠 대신 고른 여백이 보여요. 세로 캡처는 1:1을 먼저 써 보세요.</p>
+    </section>
+
+    <section>
+      <h3>움직임 <small>움짤</small></h3>
+      <label class="check"><input type="checkbox" id="animOn"> 글자가 물결치며 흐르게</label>
+      <div id="animOpts">
+        <div class="row tileOnly"><span>흐름 방향</span>
+          <div class="seg small" id="animDir"><button data-v="alt" title="첫째 줄과 그 아래 줄이 서로 반대로 흐릅니다">⇄ 줄마다 반대</button><button data-v="same">→ 같은 방향</button></div>
+        </div>
+        <div class="row"><span>속도</span>
+          <div class="seg small" id="aSpeed"><button data-v="0.5">느림</button><button data-v="1">보통</button><button data-v="2">빠르게</button></div>
+        </div>
+        <label class="row"><span>물결 높이</span><input type="range" id="aAmp" min="0" max="200"><input type="number" class="num" id="aAmpN"></label>
+        <label class="row tileOnly"><span>물결 길이</span><input type="range" id="aWl" min="1" max="12"><input type="number" class="num" id="aWlN"></label>
+        <label class="check tileOnly"><input type="checkbox" id="aPhase"> 줄마다 위아래 엇갈리기</label>
+        <p class="note tileOnly">물결 길이: 닉네임 몇 개마다 물결이 한 번 오르내리는지</p>
+      </div>
+      <div id="exportOpts">
+        <div class="subhead"><span>움짤 저장 설정</span></div>
+        <div class="row"><span>초당 프레임</span>
+          <div class="seg small" id="aFps"><button data-v="10">10</button><button data-v="15">15</button><button data-v="20">20</button><button data-v="25">25</button><button data-v="30">30</button></div>
+        </div>
+        <div class="row"><span>저장 크기</span>
+          <div class="seg small" id="aScale"><button data-v="100">100%</button><button data-v="75">75%</button><button data-v="50">50%</button></div>
+        </div>
+        <div class="row"><span>저장 형식</span>
+          <div class="seg small" id="aFormat"><button data-v="gif">GIF (X·트위터용)</button><button data-v="png" title="움직이는 PNG. X에서는 멈춘 그림이 됩니다">APNG</button></div>
+        </div>
+        <div class="row" id="colorsRow"><span>색</span>
+          <div class="seg small" id="aColors"><button data-v="full">원본 그대로</button><button data-v="256">256색 (용량 작게)</button></div>
+        </div>
+        <p class="note" id="animInfo"></p>
+      </div>
+    </section>
+
+    <section class="foot">
+      <button id="btnReset" class="linkBtn">설정 처음으로</button>
+    </section>
+  </aside>
+</div>
+<div class="modal" id="modal" hidden>
+  <div class="modalBox">
+    <div class="modalHead"><b id="mTitle">움짤 만드는 중</b><button id="mClose" class="small">닫기</button></div>
+    <div class="progress" id="mProg"><i></i></div>
+    <div class="mView"><img id="mImg" alt="결과 움짤" hidden><video id="mVid" controls loop muted playsinline hidden></video></div>
+    <div class="modalFoot">
+      <span id="mInfo" class="hint"></span>
+      <span class="hint">이미지에서 우클릭 → '이미지를 다른 이름으로 저장'도 됩니다</span>
+      <button id="mSave" class="primary" disabled>PNG 저장</button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="drawModal" hidden>
+  <div class="modalBox drawBoxM">
+    <div class="modalHead"><b>손글씨 그리기</b><span class="hint">마우스나 펜으로 사인하듯 그려 주세요 · Ctrl+Z 되돌리기</span></div>
+    <div class="padWrap"><canvas id="pad" width="1200" height="480"></canvas></div>
+    <div class="modalFoot">
+      <label class="row penRow"><span>펜 굵기</span><input type="range" id="penW" min="2" max="40"><input type="number" class="num" id="penWN" min="1" max="80"></label>
+      <button id="padUndo">되돌리기</button>
+      <button id="padClear">모두 지우기</button>
+      <span class="grow"></span>
+      <button id="padCancel">취소</button>
+      <button id="padDone" class="primary">완료</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="app" id="appEX" hidden>
+  <main class="work">
+    <header class="topbar">
+      <button id="exOpenImg" class="primary">발췌 이미지 넣기</button>
+      <button id="exPasteImg">클립보드에서</button>
+      <span class="hint">Ctrl+V로 발췌 이미지 붙여넣기 · 영상 파일은 끌어다 놓으면 배경이 됩니다</span>
+      <input type="file" id="exImgFile" accept="image/*" hidden>
+      <input type="file" id="exVidFile" accept="video/*" hidden>
+      <input type="file" id="exBgImgFile" accept="image/*" hidden>
+    </header>
+    <div class="stageWrap" id="exWrap">
+      <div class="drop" id="exDrop">
+        <div class="dropIcon">❝</div>
+        <p><b>발췌 이미지를 먼저 넣어 주세요</b><br>결과는 발췌 이미지와 같은 크기·비율로 만들어집니다</p>
+      </div>
+      <div class="stage" id="exStage" hidden><canvas id="exCanvas"></canvas></div>
+    </div>
+    <footer class="bottombar">
+      <span id="exInfo" class="info"></span>
+      <button id="exPlay" class="small">❚❚ 멈춤</button>
+      <span class="grow"></span>
+      <button id="exSavePng">지금 장면 PNG</button>
+      <button id="exSaveGif">GIF 저장</button>
+      <button id="exSaveVid" class="primary">영상 저장 (MP4)</button>
+    </footer>
+  </main>
+
+  <aside class="panel">
+    <section>
+      <h3>배경 <small id="exBgName">없음</small></h3>
+      <div class="btnRow"><button id="exOpenVid">영상 파일</button><button id="exOpenBgImg">이미지·GIF</button></div>
+      <div class="fontTools"><input type="url" id="exUrl" placeholder="영상 링크 붙여넣기 (.mp4 주소)"><button id="exUrlGo">불러오기</button></div>
+      <p class="note">유튜브·인스타 같은 사이트 링크는 브라우저가 영상을 가져올 수 없어요. 영상 파일 주소(.mp4)나 내려받은 파일로 넣어 주세요.</p>
+      <div id="exVidOpts">
+        <label class="row"><span>시작(초)</span><input type="range" id="exStart" min="0" max="60" step="0.1"><input type="number" class="num" id="exStartN" step="0.1" min="0"></label>
+        <label class="row"><span>길이(초)</span><input type="range" id="exLen" min="1" max="30" step="0.5"><input type="number" class="num" id="exLenN" step="0.5" min="0.5"></label>
+      </div>
+      <label class="row"><span>확대</span><input type="range" id="exZoom" min="100" max="300"><input type="number" class="num" id="exZoomN"></label>
+      <label class="row"><span>가로 위치</span><input type="range" id="exPosX" min="-100" max="100"><input type="number" class="num" id="exPosXN"></label>
+      <label class="row"><span>세로 위치</span><input type="range" id="exPosY" min="-100" max="100"><input type="number" class="num" id="exPosYN"></label>
+    </section>
+
+    <section>
+      <h3>발췌 합성</h3>
+      <div class="seg small" id="exMode"><button data-v="light">밝은 글자 살리기</button><button data-v="dark">어두운 글자 살리기</button><button data-v="normal">그대로</button></div>
+      <p class="note">검은 바탕·흰 글자면 '밝은 글자', 흰 바탕·검은 글자면 '어두운 글자'. 바탕은 빠지고 글자 가장자리까지 깨끗하게 남습니다.</p>
+      <div id="exKeyOpts">
+        <label class="row"><span>바탕 빼기</span><input type="range" id="exTh" min="0" max="60"><input type="number" class="num" id="exThN"></label>
+        <label class="row"><span>글자 진하게</span><input type="range" id="exBold" min="0" max="80"><input type="number" class="num" id="exBoldN"></label>
+        <div class="row"><span>글자 색</span>
+          <div class="seg small" id="exTextColor"><button data-v="orig">원래대로</button><button data-v="white">흰색</button><button data-v="custom">고르기</button></div>
+          <input type="color" id="exTextHex">
+        </div>
+      </div>
+      <label class="row"><span>발췌 투명도</span><input type="range" id="exOp" min="0" max="100"><input type="number" class="num" id="exOpN"></label>
+    </section>
+
+    <section>
+      <h3>배경 효과 <small>글자 잘 보이게</small></h3>
+      <label class="row"><span>어둡게</span><input type="range" id="exDim" min="0" max="90"><input type="number" class="num" id="exDimN"></label>
+      <label class="row"><span>흐리게</span><input type="range" id="exBlur" min="0" max="40"><input type="number" class="num" id="exBlurN"></label>
+      <label class="row"><span>채도</span><input type="range" id="exSat" min="0" max="200"><input type="number" class="num" id="exSatN"></label>
+      <div class="row"><span>색 덧입히기</span><input type="color" id="exTint"><input type="range" id="exTintA" min="0" max="80"><input type="number" class="num" id="exTintAN"></div>
+    </section>
+
+    <section>
+      <h3>글자 돋보이게</h3>
+      <label class="row"><span>그림자 진하기</span><input type="range" id="exShadow" min="0" max="100"><input type="number" class="num" id="exShadowN"></label>
+      <label class="row"><span>그림자 번짐</span><input type="range" id="exShadowBlur" min="0" max="60"><input type="number" class="num" id="exShadowBlurN"></label>
+    </section>
+
+    <section>
+      <h3>저장 설정</h3>
+      <div class="row"><span>영상 화질</span><div class="seg small" id="exQuality"><button data-v="low">가볍게</button><button data-v="mid">보통</button><button data-v="high">선명하게</button></div></div>
+      <div class="row"><span>GIF 프레임</span><div class="seg small" id="exFps"><button data-v="10">10</button><button data-v="15">15</button><button data-v="20">20</button><button data-v="25">25</button></div></div>
+      <div class="row"><span>저장 크기</span><div class="seg small" id="exScale"><button data-v="100">100%</button><button data-v="75">75%</button><button data-v="50">50%</button></div></div>
+      <p class="note" id="exSaveNote"></p>
+    </section>
+  </aside>
+</div>
+
+<script src="app.js"></script>
+<script src="excerpt.js"></script>
+</body>
+</html>
