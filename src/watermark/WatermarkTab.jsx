@@ -329,6 +329,7 @@ export default function WatermarkTab({ active }) {
                 {S.draw.src === 'image' ? (
                   <>
                     <button className="primary" onClick={() => signRef.current.click()}>{S.draw.img ? '다른 이미지 불러오기' : 'PNG 불러오기'}</button>
+                    <RangeRow label="이미지 크기" min={10} max={500} unit="%" value={S.draw.scale} onChange={(v) => upd('draw.scale', Math.max(1, v))} />
                     <Check label="글자 색으로 칠하기 (끄면 그림 색 그대로)" checked={S.draw.tint} onChange={(v) => upd('draw.tint', v)} />
                     <Note>배경이 투명한 PNG를 넣어 주세요. 투명한 가장자리는 알아서 잘라 냅니다. 테두리·박스·투명도는 글자와 똑같이 먹어요.</Note>
                   </>
@@ -346,7 +347,7 @@ export default function WatermarkTab({ active }) {
           {!tile ? (
             <>
               <Note>이미지 위 박스를 끌어 옮기고, 모서리로 크기, 위 동그라미로 회전합니다. Shift를 누르면 15°씩.</Note>
-              <RangeRow label="글자 크기" min={6} max={Math.max(200, Math.round(short * 0.6))} value={S.single.size} onChange={(v) => upd('single.size', v)} />
+              <RangeRow label={S.kind === 'draw' ? '크기' : '글자 크기'} min={6} max={Math.max(200, Math.round(short * 0.6))} value={S.single.size} onChange={(v) => upd('single.size', v)} />
               <RangeRow label="회전" min={-180} max={180} value={S.single.rot} onChange={(v) => upd('single.rot', v)} />
               <div className="row"><span>위치</span>
                 <div className="pos9">
@@ -358,7 +359,7 @@ export default function WatermarkTab({ active }) {
             </>
           ) : (
             <>
-              <RangeRow label="글자 크기" min={6} max={Math.max(120, Math.round(short * 0.3))} value={S.tile.size} onChange={(v) => upd('tile.size', v)} />
+              <RangeRow label={S.kind === 'draw' ? '크기' : '글자 크기'} min={6} max={Math.max(120, Math.round(short * 0.3))} value={S.tile.size} onChange={(v) => upd('tile.size', v)} />
               <RangeRow label="회전 방향" min={-90} max={90} value={S.tile.rot} onChange={(v) => upd('tile.rot', v)} />
               <div className="quick">
                 {[[-45, '↗ -45°'], [-30, '-30°'], [0, '→ 0°'], [30, '30°'], [45, '↘ 45°']].map(([v, l]) => (

@@ -5,7 +5,7 @@ import { frameAtTime } from './decode.js';
 export const WM_DEFAULT = {
   kind: 'text', // text | draw
   // 손글씨: 선마다 [x,y,x,y…] (그리기 판 1200×480 기준). src가 image면 불러온 PNG(img = 저장 이름표)
-  draw: { pen: 10, lines: [], src: 'pen', img: '', tint: false },
+  draw: { pen: 10, lines: [], src: 'pen', img: '', tint: false, scale: 100 },
   text: '닉네임',
   font: 'Malgun Gothic', weight: '700', italic: false, spacing: 0,
   mode: 'single',
@@ -100,7 +100,7 @@ export async function loadSignImage(id, src) {
   return t;
 }
 function imageShape(S, size, img) {
-  const s = (size * 1.2) / img.height;
+  const s = (size * 1.2 * Math.max(1, +S.draw.scale || 100) / 100) / img.height;
   const gw = img.width * s, gh = img.height * s;
   const sil = new Map(); // 색 → 그 색으로 칠한 모양
   const silOf = (style) => {

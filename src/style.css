@@ -219,7 +219,7 @@ body { display: flex; flex-direction: column; }
   .fontTools input { flex: 1 0 100%; }
   .fontTools button { flex: 1; }
   .seg button { padding: 6px 4px; min-width: 0; }
-  .toast { bottom: 16px; max-width: calc(100vw - 24px); text-align: center; }
+  .toast { bottom: calc(48px + env(safe-area-inset-bottom)); max-width: calc(100vw - 24px); text-align: center; }
   .modalBox, .drawBoxM { width: calc(100vw - 16px); max-height: calc(100svh - 16px); }
   .modalHead { flex-wrap: wrap; }
   .modalHead .hint { display: none; }
