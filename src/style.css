@@ -242,3 +242,16 @@ body { display: flex; flex-direction: column; }
   .strokeRow { gap: 4px; padding: 5px 6px; }
   .strokeRow .num { width: 42px; }
 }
+
+/* 제작자 표시: 넓은 화면은 탭 줄 오른쪽, 좁은 화면은 맨 아래 푸터 */
+.credit { display: flex; align-items: baseline; gap: 5px; font-size: 12px; color: var(--dim); white-space: nowrap; }
+.credit b { color: var(--text); font-weight: 600; }
+.credit a { color: var(--accent); text-decoration: none; }
+.credit a:hover { text-decoration: underline; }
+.tabs .credit.top { margin-left: auto; align-self: center; padding: 0 6px 6px; }
+.siteFoot { display: none; }
+@media (max-width: 820px) {
+  .tabs .credit.top { display: none; }
+  .siteFoot { display: flex; justify-content: center; flex: none; padding: 7px 10px calc(7px + env(safe-area-inset-bottom));
+    background: #121317; border-top: 1px solid var(--line); }
+}
